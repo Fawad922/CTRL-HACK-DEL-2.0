@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS | YorkU Survival</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-cyan: #00f3ff;
+            --neon-pink: #bc13fe;
+            --neon-red: #ff2a2a;
+            --neon-green: #0aff0a;
+            --neon-yellow: #f5e60b;
+            --bg-dark: #050505;
+            --panel: rgba(15, 15, 20, 0.85);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * { box-sizing: border-box; }
+        
+        body {
+            margin: 0; background-color: var(--bg-dark); color: white;
+            font-family: 'Rajdhani', sans-serif; overflow: hidden; height: 100vh;
+        }
+
+        /* --- 1. LANDING PAGE --- */
+        #landing-page {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            z-index: 2000; display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            background: #000;
+            transition: transform 0.8s cubic-bezier(0.7, 0, 0.3, 1);
+        }
+
+        #matrix-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; opacity: 0.8; }
+
+        .hero-content {
+            z-index: 10; text-align: center;
+            background: rgba(0, 0, 0, 0.7); padding: 40px 60px;
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            backdrop-filter: blur(5px);
+            box-shadow: 0 0 50px rgba(0,0,0,0.8);
+        }
+        
+        .hero-title {
+            font-size: 6rem; font-weight: 900; letter-spacing: 5px;
+            line-height: 0.9; margin: 0; color: white; text-transform: uppercase;
+            text-shadow: 0 0 20px var(--neon-cyan);
+        }
+
+        .hero-subtitle {
+            font-family: 'JetBrains Mono', monospace; color: var(--neon-cyan);
+            margin-top: 20px; font-size: 1.2rem; letter-spacing: 3px; text-transform: uppercase;
+        }
+
+        .enter-btn {
+            margin-top: 50px; padding: 20px 60px; font-size: 1.5rem;
+            background: var(--neon-cyan); color: black; border: none;
+            font-family: 'Rajdhani', sans-serif; font-weight: 800;
+            letter-spacing: 3px; cursor: pointer; transition: 0.2s;
+            text-transform: uppercase; box-shadow: 0 0 30px var(--neon-cyan);
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        }
+        .enter-btn:hover { background: white; color: black; box-shadow: 0 0 60px white; transform: scale(1.05); }
+
+        /* --- 2. MAIN APP BG --- */
+        #app-bg-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: -1; opacity: 0.5; }
+
+        /* --- 3. LAYOUT --- */
+        #app-container { display: flex; height: 100vh; opacity: 0; transition: opacity 1s; }
+
+        aside {
+            width: 280px; background: rgba(10, 12, 16, 0.95);
+            border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; 
+        }
+
+        .logo-box { padding: 30px; border-bottom: 1px solid var(--border); }
+        .logo-title { font-size: 1.8rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: white; margin: 0; }
+        .logo-sub { font-size: 0.8rem; color: #666; letter-spacing: 2px; margin-top: 5px; text-transform: uppercase; }
+
+        #nav-menu { flex: 1; display: flex; flex-direction: column; overflow-y: auto; }
+
+        .nav-btn {
+            width: 100%; flex-grow: 1; min-height: 60px; max-height: 80px;
+            background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: rgba(255,255,255,0.5); text-align: left; padding-left: 30px;
+            font-family: 'Rajdhani'; font-size: 1.2rem; font-weight: 700;
+            cursor: pointer; transition: 0.2s; text-transform: uppercase;
+        }
+        .nav-btn:hover { background: rgba(255,255,255,0.05); color: white; padding-left: 35px; }
+        .nav-btn.active { background: rgba(0, 243, 255, 0.08); color: var(--neon-cyan); border-left: 4px solid var(--neon-cyan); }
+
+        main { flex: 1; padding: 40px; overflow-y: auto; }
+        
+        .header-bar {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            margin-bottom: 30px; border-bottom: 1px solid var(--border); padding-bottom: 20px;
+        }
+        .section-title { font-size: 3rem; font-weight: 800; margin: 0; text-transform: uppercase; color: white; letter-spacing: 2px; line-height: 0.9; }
+        .section-subtitle { font-family: 'JetBrains Mono'; font-size: 0.9rem; color: #666; margin-top: 5px; letter-spacing: 2px; }
+        .clock { font-family: 'JetBrains Mono'; color: var(--neon-cyan); font-size: 1rem; }
+
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)); gap: 25px; }
+
+        /* --- CARD DESIGN --- */
+        .card {
+            background: var(--panel); border: 1px solid var(--border);
+            padding: 20px; transition: border-color 0.3s, box-shadow 0.3s;
+            display: flex; flex-direction: column; gap: 15px;
+            border-top: 3px solid transparent; 
+        }
+        .card:hover { transform: translateY(-5px); }
+
+        .location-name { font-size: 1.5rem; font-weight: 800; color: white; margin-bottom: 5px; }
+        
+        .meme-box {
+            width: 100%; height: 170px; background: #000; 
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden; display: flex; align-items: center; justify-content: center;
+        }
+        .meme-img { width: 100%; height: 100%; object-fit: contain; }
+
+        .status-text { font-size: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; transition: color 0.3s; }
+
+        /* BAR & LABELS */
+        .bar-wrapper { display: flex; flex-direction: column; gap: 5px; }
+        .bar-container { 
+            height: 8px; background: #222; width: 100%; 
+            overflow: hidden; border-radius: 4px;
+        }
+        .bar-fill { 
+            height: 100%; width: 0%; 
+            transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s, box-shadow 0.3s; 
+        }
+        .bar-labels {
+            display: flex; justify-content: space-between;
+            font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; 
+            color: rgba(255,255,255,0.4); font-weight: 700;
+        }
+
+        .btn-group { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .action-btn {
+            padding: 12px; border: none; font-family: 'Rajdhani'; font-weight: 800; 
+            text-transform: uppercase; cursor: pointer; transition: 0.2s;
+            clip-path: polygon(10px 0, 100% 0, 100% 100%, 0 100%, 0 10px);
+        }
+        
+        .btn-quiet { background: rgba(10, 255, 10, 0.1); color: var(--neon-green); border: 1px solid var(--neon-green); }
+        .btn-quiet:hover { background: var(--neon-green); color: black; box-shadow: 0 0 15px var(--neon-green); }
+
+        .btn-busy { background: rgba(255, 42, 42, 0.1); color: var(--neon-red); border: 1px solid var(--neon-red); }
+        .btn-busy:hover { background: var(--neon-red); color: white; box-shadow: 0 0 15px var(--neon-red); }
+
+        .btn-report { width: 100%; background: transparent; border: 1px dashed #444; color: #888; padding: 12px; cursor: pointer; font-weight: 700; text-transform: uppercase;}
+        .btn-report:hover { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+
+        .msg-thanks { 
+            text-align: center; color: var(--neon-yellow); font-weight: 800; 
+            padding: 12px; border: 1px solid var(--neon-yellow); background: rgba(245, 230, 11, 0.1);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="landing-page">
+        <canvas id="matrix-canvas"></canvas>
+        <div class="hero-content">
+            <h1 class="hero-title">FIND A PLACE<br>TO LOCK IN</h1>
+            <div class="hero-subtitle">York University Keele Campus</div>
+            <button class="enter-btn" onclick="initialize()">INITIALIZE SYSTEM</button>
+        </div>
+    </div>
+
+    <canvas id="app-bg-canvas"></canvas>
+
+    <div id="app-container">
+        <aside>
+            <div class="logo-box">
+                <h1 class="logo-title">Find a place to Lock In</h1>
+                <div class="logo-sub">DON'T GET YORKED</div>
+            </div>
+            <div id="nav-menu"></div>
+        </aside>
+
+        <main>
+            <div class="header-bar">
+                <div>
+                    <h2 class="section-title" id="page-title">Loading...</h2>
+                    <div class="section-subtitle">LIVE OCCUPANCY TRACKING</div>
+                </div>
+                <div class="clock" id="clock">00:00</div>
+            </div>
+            <div id="content-grid" class="grid"></div>
+        </main>
+    </div>
+
+    <script>
+        const API = "http://localhost:8080/api";
+        const CATEGORIES = ["Scott Library", "Steacie Library", "Vari Hall", "Bergeron Center", "William Small Center", "Second Student Center", "Accessibility Spaces"];
+        
+        const MEMES = {
+            chill: "https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExc2s3NWJwMmIxeG02ODVpa3BzdmZtZ3kwN3B6OGFwd2g0cHY3MzNtNSZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/11sBLVxNs7v6WA/giphy.gif", 
+            okay: "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExbnZxbHBpOWNlZng1ejh3YWw3NXE0YXZxZnBvbnF5bDRzZmN5eHBxaSZlcD12MV9zdGlja2Vyc19zZWFyY2gmY3Q9cw/rrasLFSTyi4Th1e8Xo/giphy.gif",
+            busy: "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExMmZhNzdsY2lrbzJqdTNvamN2bXFndTQzOWs1c25tNDZibnF5ejU2YiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/5xtDarDewDfNyPrYSbe/giphy.gif",
+            cooked: "https://media.giphy.com/media/v1.Y2lkPTc5MGI3NjExa2pzcDJudmRkdnFqeXN0OWw4OHpwbWViOXR3OG5obXVsOGg2MGdsOCZlcD12MV9zdGlja2Vyc19zZWFyY2gmY3Q9cw/rPeDAYP6E9nJoP4qMS/giphy.gif"
+        };
+
+        // --- VISUAL FX ---
+        const matrixCanvas = document.getElementById('matrix-canvas');
+        const mCtx = matrixCanvas.getContext('2d');
+        const bubbleCanvas = document.getElementById('app-bg-canvas');
+        const bCtx = bubbleCanvas.getContext('2d');
+        let bubbles = [];
+        let matrixInterval;
+
+        function resize() {
+            matrixCanvas.width = window.innerWidth; matrixCanvas.height = window.innerHeight;
+            bubbleCanvas.width = window.innerWidth; bubbleCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Matrix Logic
+        const katakana = '01XYZEUKOPLAMS7592';
+        const fontSize = 16;
+        const drops = [];
+        for(let x = 0; x < window.innerWidth/fontSize; x++) drops[x] = 1;
+
+        function drawMatrix() {
+            mCtx.fillStyle = 'rgba(0, 0, 0, 0.05)';
+            mCtx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+            mCtx.fillStyle = '#00f3ff';
+            mCtx.font = fontSize + 'px monospace';
+            for(let i = 0; i < drops.length; i++) {
+                const text = katakana.charAt(Math.floor(Math.random() * katakana.length));
+                mCtx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if(drops[i] * fontSize > matrixCanvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+
+        // Bubble Logic
+        class Bubble {
+            constructor() { this.reset(); }
+            reset() {
+                this.x = Math.random() * bubbleCanvas.width;
+                this.y = Math.random() * bubbleCanvas.height;
+                this.size = Math.random() * 3 + 1;
+                this.speedY = Math.random() * 0.5 + 0.1;
+                this.alpha = Math.random() * 0.5 + 0.1;
+            }
+            update() { this.y -= this.speedY; if (this.y < 0) this.reset(); }
+            draw() {
+                bCtx.fillStyle = `rgba(0, 243, 255, ${this.alpha})`;
+                bCtx.beginPath(); bCtx.arc(this.x, this.y, this.size, 0, Math.PI*2); bCtx.fill();
+            }
+        }
+        function animateBubbles() {
+            bCtx.clearRect(0, 0, bubbleCanvas.width, bubbleCanvas.height);
+            bubbles.forEach(b => { b.update(); b.draw(); });
+            requestAnimationFrame(animateBubbles);
+        }
+
+        // --- APP STATE ---
+        let currentCategory = "Scott Library";
+        let activeVotes = new Set();
+        let justVoted = new Set();
+        let locationsData = [];
+        let initialized = false;
+
+        function initialize() {
+            clearInterval(matrixInterval);
+            for(let i=0; i<150; i++) bubbles.push(new Bubble());
+            animateBubbles();
+
+            document.getElementById('landing-page').style.transform = "translateY(-100%)";
+            setTimeout(() => {
+                document.getElementById('landing-page').style.display = 'none';
+                document.getElementById('app-container').style.opacity = 1;
+                initialized = true;
+                startApp();
+            }, 600);
+        }
+
+        function startApp() {
+            matrixInterval = setInterval(drawMatrix, 30); // Start matrix just for background logic
+            clearInterval(matrixInterval); // Actually stop it immediately
+            
+            renderNav();
+            update();
+            setInterval(update, 2000);
+            setInterval(() => document.getElementById('clock').innerText = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}), 1000);
+        }
+
+        async function update() {
+            try {
+                const res = await fetch(`${API}/locations`);
+                locationsData = await res.json();
+                renderContent();
+            } catch(e) { console.error("Server Disconnected"); }
+        }
+
+        function renderNav() {
+            const nav = document.getElementById('nav-menu');
+            nav.innerHTML = CATEGORIES.map(cat => `
+                <button class="nav-btn ${cat === currentCategory ? 'active' : ''}" 
+                    onclick="changeCategory('${cat}')">
+                    ${cat === "Accessibility Spaces" ? "Accessibility" : cat.replace(" Library", "").replace(" Center", "")}
+                </button>
+            `).join('');
+        }
+
+        function changeCategory(cat) {
+            currentCategory = cat;
+            renderNav();
+            document.getElementById('content-grid').innerHTML = ''; 
+            renderContent();
+        }
+
+        function renderContent() {
+            const title = document.getElementById('page-title');
+            title.innerText = currentCategory;
+            const grid = document.getElementById('content-grid');
+            const relevantLocs = locationsData.filter(l => l.category === currentCategory);
+
+            relevantLocs.forEach(loc => {
+                const rawPct = Math.round((loc.count / loc.capacity) * 100);
+                const pct = Math.min(100, rawPct);
+
+                let color, msg, meme;
+                if (rawPct < 30) { color = 'var(--neon-green)'; msg = "VIBES ARE IMMACULATE ✨"; meme = MEMES.chill; }
+                else if (rawPct < 60) { color = 'var(--neon-cyan)'; msg = "PRETTY CHILL TBH."; meme = MEMES.okay; }
+                else if (rawPct < 85) { color = 'var(--neon-yellow)'; msg = "YOU MIGHT GET LUCKY."; meme = MEMES.busy; }
+                else { color = 'var(--neon-red)'; msg = "NAH, YOU'RE COOKED 💀"; meme = MEMES.cooked; }
+
+                const isVoting = activeVotes.has(loc.id);
+                const voted = justVoted.has(loc.id);
+
+                let card = document.getElementById(`card-${loc.id}`);
+                
+                if (!card) {
+                    card = document.createElement('div');
+                    card.id = `card-${loc.id}`;
+                    card.className = 'card';
+                    // --- NEW LABELS ADDED BELOW BAR ---
+                    card.innerHTML = `
+                        <div class="location-name">${loc.name}</div>
+                        <div class="meme-box"><img id="meme-${loc.id}" class="meme-img" src="${meme}"></div>
+                        <div id="status-${loc.id}" class="status-text">${msg}</div>
+                        
+                        <div class="bar-wrapper">
+                            <div class="bar-container">
+                                <div id="bar-${loc.id}" class="bar-fill" style="width:0%"></div>
+                            </div>
+                            <div class="bar-labels">
+                                <span>QUIET</span>
+                                <span>PACKED</span>
+                            </div>
+                        </div>
+
+                        <div id="action-${loc.id}"></div>
+                    `;
+                    grid.appendChild(card);
+                }
+
+                card.style.borderTopColor = color;
+                
+                const memeImg = document.getElementById(`meme-${loc.id}`);
+                if(memeImg.src !== meme) memeImg.src = meme;
+
+                const statusTxt = document.getElementById(`status-${loc.id}`);
+                statusTxt.innerText = msg;
+                statusTxt.style.color = color;
+
+                const bar = document.getElementById(`bar-${loc.id}`);
+                bar.style.width = `${pct}%`;
+                bar.style.backgroundColor = color;
+                bar.style.boxShadow = `0 0 10px ${color}`;
+
+                const actionDiv = document.getElementById(`action-${loc.id}`);
+                let actionHtml = '';
+                if(voted) {
+                    actionHtml = `<div class="msg-thanks">THANKS FAM</div>`;
+                } else if(isVoting) {
+                    actionHtml = `
+                        <div class="btn-group">
+                            <button class="action-btn btn-quiet" onclick="vote(${loc.id}, 'Quiet')">QUIET</button>
+                            <button class="action-btn btn-busy" onclick="vote(${loc.id}, 'Busy')">TOO PACKED</button>
+                        </div>
+                        <div style="text-align:center; margin-top:10px; font-size:0.8rem; color:#666; cursor:pointer;" onclick="toggleVote(${loc.id})">CANCEL</div>
+                    `;
+                } else {
+                    actionHtml = `<button class="action-btn btn-report" onclick="toggleVote(${loc.id})">REPORT VIBES</button>`;
+                }
+                
+                if(actionDiv.innerHTML !== actionHtml) actionDiv.innerHTML = actionHtml;
+            });
+        }
+
+        window.toggleVote = (id) => {
+            if(activeVotes.has(id)) activeVotes.delete(id); else activeVotes.add(id);
+            renderContent();
+        }
+
+        window.vote = async (id, type) => {
+            activeVotes.delete(id);
+            justVoted.add(id);
+            renderContent(); 
+            await fetch(`${API}/vote?id=${id}&type=${type}`, { method: 'POST' });
+            setTimeout(() => { justVoted.delete(id); renderContent(); }, 2000);
+        }
+
+        matrixInterval = setInterval(drawMatrix, 30);
+    </script>
+</body>
+</html>
